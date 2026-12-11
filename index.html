@@ -270,9 +270,10 @@
       transition: color 0.2s ease, background 0.2s ease;
     }
 
-    .nav-desktop a:hover {
+    .nav-desktop a:hover,
+    .nav-desktop a.active {
       color: var(--cyan-bright);
-      background: rgba(56, 189, 248, 0.1);
+      background: rgba(56, 189, 248, 0.14);
     }
 
     .top-pill {
@@ -1049,6 +1050,7 @@
     }
 
     .dock-link {
+      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -1059,14 +1061,42 @@
       font-size: 0.68rem;
       font-weight: 600;
       color: var(--text-3);
-      transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+      border: 1px solid transparent;
+      transition: background 0.22s ease, color 0.22s ease, transform 0.18s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
 
     .dock-link:hover,
     .dock-link:active {
-      background: rgba(56, 189, 248, 0.14);
+      background: rgba(56, 189, 248, 0.12);
       color: var(--cyan-bright);
       transform: translateY(-1px);
+    }
+
+    .dock-link.active {
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.26), rgba(14, 116, 144, 0.18));
+      border-color: rgba(125, 211, 252, 0.45);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow:
+        0 3px 0 rgba(2, 5, 16, 0.85),
+        0 0 16px rgba(56, 189, 248, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .dock-link.active svg {
+      color: var(--cyan-bright);
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+    }
+
+    .dock-link.active::after {
+      content: "";
+      position: absolute;
+      bottom: 2px;
+      width: 14px;
+      height: 2.5px;
+      border-radius: 99px;
+      background: linear-gradient(90deg, var(--cyan), var(--teal));
+      box-shadow: 0 0 8px var(--cyan);
     }
 
     /* ============================================================
@@ -1538,27 +1568,27 @@
 
   <!-- Mobile Floating 3D Bottom Dock -->
   <nav class="mobile-dock" aria-label="ناوبری سریع موبایل">
-    <a href="#top" class="dock-link">
+    <a href="#top" class="dock-link active" data-section="top">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
       </svg>
       <span>خانه</span>
     </a>
-    <a href="#about" class="dock-link">
+    <a href="#about" class="dock-link" data-section="about">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="8" r="4"/>
         <path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/>
       </svg>
       <span>درباره</span>
     </a>
-    <a href="#skills" class="dock-link">
+    <a href="#skills" class="dock-link" data-section="skills">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="16 18 22 12 16 6"/>
         <polyline points="8 6 2 12 8 18"/>
       </svg>
       <span>مهارت‌ها</span>
     </a>
-    <a href="#countdown" class="dock-link">
+    <a href="#countdown" class="dock-link" data-section="countdown">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="9"/>
         <polyline points="12 7 12 12 15 15"/>
@@ -1905,6 +1935,76 @@
 
       update();
       setInterval(update, 1000);
+    })();
+
+    /* ============================================================
+       5. Active Dock & Nav Scroll-Spy (Default: Home / #top)
+       ============================================================ */
+    (function initScrollSpy() {
+      const dockLinks = Array.from(document.querySelectorAll('.dock-link'));
+      const navLinks = Array.from(document.querySelectorAll('.nav-desktop a'));
+      const sections = [
+        { id: 'top', el: document.getElementById('top') },
+        { id: 'about', el: document.getElementById('about') },
+        { id: 'skills', el: document.getElementById('skills') },
+        { id: 'countdown', el: document.getElementById('countdown') },
+        { id: 'contact', el: document.getElementById('contact') }
+      ].filter((s) => s.el);
+
+      function setActive(activeId) {
+        // Mobile dock has 4 items (map 'contact' to 'countdown' when at the very bottom)
+        const dockId = activeId === 'contact' ? 'countdown' : activeId;
+        dockLinks.forEach((link) => {
+          link.classList.toggle('active', link.getAttribute('href') === `#${dockId}`);
+        });
+        navLinks.forEach((link) => {
+          link.classList.toggle('active', link.getAttribute('href') === `#${activeId}`);
+        });
+      }
+
+      let ticking = false;
+      function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+          const y = window.scrollY;
+          const docHeight = document.documentElement.scrollHeight;
+          const winHeight = window.innerHeight;
+
+          if (y < 140) {
+            setActive('top');
+          } else if (y + winHeight >= docHeight - 60) {
+            setActive('contact');
+          } else {
+            const trigger = y + Math.min(220, winHeight * 0.35);
+            let current = 'top';
+            for (let i = 0; i < sections.length; i++) {
+              if (sections[i].el.offsetTop <= trigger) {
+                current = sections[i].id;
+              }
+            }
+            setActive(current);
+          }
+          ticking = false;
+        });
+      }
+
+      dockLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          const id = link.getAttribute('href').slice(1);
+          setActive(id);
+        });
+      });
+
+      navLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+          const id = link.getAttribute('href').slice(1);
+          setActive(id);
+        });
+      });
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
     })();
   </script>
 </body>
